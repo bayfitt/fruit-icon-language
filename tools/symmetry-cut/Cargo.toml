@@ -1,13 +1,14 @@
 [package]
 name = "symmetry-cut"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "0BSD"
-description = "Deterministic mirror-plane fitting and batch triangle-mesh slicing"
+description = "Deterministic mesh symmetry cuts and adjustable button relief"
 
 [dependencies]
 anyhow = "1.0"
 clap = { version = "4.5", features = ["derive"] }
+gltf = { version = "=1.4.1", default-features = false, features = ["utils"] }
 parry3d-f64 = { version = "=0.21.1", features = ["enhanced-determinism"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

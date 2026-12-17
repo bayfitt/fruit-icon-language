@@ -12,9 +12,9 @@ includes a reproducible Blender model and geometry checks. The
 experiment.
 
 [Symmetry Cut](./tools/symmetry-cut/README.md) finds best-fit mirror planes and
-slices models in batches while preserving their original orientation. Its
-numerical report records the selected plane, reflection error, and symmetry
-ties. The tool and its tests are [0BSD](./tools/symmetry-cut/LICENSE).
+slices models in batches while preserving their original orientation. Its relief
+command shapes front-facing meshes into shallow button faces with adjustable
+depth. The tool and its tests are [0BSD](./tools/symmetry-cut/LICENSE).
 
 The [color plan](./colors.html) can be searched in a browser. It proposes a unique, evenly spaced exterior hue and an initial contrast-checked accent for 1,043 catalog entries. The existing accent suggestions are complementary or near-complementary starting points, not a requirement: the user also wants neighboring and other varied hues. These are not 1,043 proven distinct visible controls: entries include overlapping semantic roles and alternate bundled assets. The snapshot includes 84 Lucide icons and all 910 bundled file-type assets; the latter are not necessarily all reachable (435 were resolved in a sample of the package's mappings). It also records custom SVGs, launch choices, bundled app targets, and some semantic/native roles. Dynamic app icons and other runtime or CSS-generated graphics cannot be guaranteed exhaustive from a static checkout. Numerically different hues may look similar to a person. These are proposed color tokens, not finished icons or proof of rendered contrast.
 

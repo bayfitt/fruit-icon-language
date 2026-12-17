@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 mod clip;
 mod mesh;
+mod relief;
 mod symmetry;
 
 use anyhow::{bail, ensure, Context, Result};
@@ -27,6 +28,8 @@ enum Action {
     Analyze(Job),
     /// Report symmetry and slice each mesh through its selected plane.
     Cut(Job),
+    /// Shape front-facing GLBs into shallow relief with adjustable depth.
+    Relief(ReliefJob),
     /// Check the local GLB importer and show supported inputs.
     Doctor {
         #[arg(long, default_value = "sculta")]
@@ -35,12 +38,18 @@ enum Action {
 }
 
 #[derive(Args)]
-struct Job {
-    /// Input GLB/STL or folder to scan recursively.
+struct Inputs {
+    /// Input mesh file or folder to scan recursively.
     input: PathBuf,
-    /// Directory for the individual reports and half meshes.
+    /// Directory for the individual results and reports.
     #[arg(long)]
     output_dir: PathBuf,
+}
+
+#[derive(Args)]
+struct Job {
+    #[command(flatten)]
+    inputs: Inputs,
     /// Relative RMS error threshold, as a fraction of mesh diagonal.
     #[arg(long, default_value_t = 0.0025)]
     tolerance: f64,
@@ -49,7 +58,43 @@ struct Job {
     sculta: PathBuf,
 }
 
-fn files_at(root: &Path, current: &Path, output: &Path, paths: &mut Vec<PathBuf>) -> Result<()> {
+#[derive(Args)]
+struct ReliefJob {
+    #[command(flatten)]
+    inputs: Inputs,
+    #[command(flatten)]
+    settings: relief::Options,
+}
+
+#[derive(Clone, Copy)]
+enum FileTypes {
+    Mesh,
+    Glb,
+}
+
+impl FileTypes {
+    fn supports(self, path: &Path) -> bool {
+        match self {
+            Self::Mesh => mesh::extension(path).is_some(),
+            Self::Glb => mesh::extension(path) == Some("glb"),
+        }
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Mesh => "GLB or STL",
+            Self::Glb => "GLB",
+        }
+    }
+}
+
+fn files_at(
+    root: &Path,
+    current: &Path,
+    output: &Path,
+    formats: FileTypes,
+    paths: &mut Vec<PathBuf>,
+) -> Result<()> {
     for entry in
         fs::read_dir(current).with_context(|| format!("read directory {}", current.display()))?
     {
@@ -57,8 +102,8 @@ fn files_at(root: &Path, current: &Path, output: &Path, paths: &mut Vec<PathBuf>
         let kind = entry.file_type()?;
         let path = entry.path();
         if kind.is_dir() && path != output {
-            files_at(root, &path, output, paths)?;
-        } else if kind.is_file() && mesh::extension(&path).is_some() {
+            files_at(root, &path, output, formats, paths)?;
+        } else if kind.is_file() && formats.supports(&path) {
             paths.push(path.strip_prefix(root)?.to_owned());
         }
     }
@@ -100,13 +145,22 @@ fn persist(staged: tempfile::TempDir, target: &Path, names: &[&str]) -> Result<(
     Ok(())
 }
 
+fn stage(destination: &Path) -> Result<tempfile::TempDir> {
+    let parent = destination.parent().context("result has no parent path")?;
+    fs::create_dir_all(parent)?;
+    tempfile::Builder::new()
+        .prefix(".symmetry-cut-")
+        .tempdir_in(parent)
+        .context("stage mesh result")
+}
+
 fn process(
     root: &Path,
     relative: &Path,
     output: &Path,
     job: &Job,
     make_cut: bool,
-) -> Result<Value> {
+) -> Result<&'static str> {
     let path = root.join(relative);
     let fingerprint = digest(&path)?;
     let (mesh, unit) = mesh::load(&path, &job.sculta)?;
@@ -118,11 +172,7 @@ fn process(
     };
     let result = symmetry::analyze(&mesh, job.tolerance, up)?;
     let destination = output.join(relative);
-    let parent = destination.parent().context("result has no parent path")?;
-    fs::create_dir_all(parent)?;
-    let staged = tempfile::Builder::new()
-        .prefix(".symmetry-cut-")
-        .tempdir_in(parent)?;
+    let staged = stage(&destination)?;
     let mut report = json!({
         "schema_version":1, "source":relative.to_string_lossy(), "source_sha256":fingerprint,
         "coordinate_system":unit, "source_triangles":mesh.len(), "symmetry":result,
@@ -147,37 +197,34 @@ fn process(
         serde_json::to_vec_pretty(&report)?,
     )?;
     persist(staged, &destination, &names)?;
-    Ok(json!({
-        "input":relative.to_string_lossy(),
-        "ok":true,
-        "result":relative.join("symmetry.json").to_string_lossy()
-    }))
+    Ok("symmetry.json")
 }
 
-fn batch(job: Job, make_cut: bool) -> Result<Value> {
-    ensure!(
-        job.tolerance.is_finite() && job.tolerance > 0.0 && job.tolerance <= 0.1,
-        "relative tolerance must be in (0, 0.1]"
-    );
-    let input = job
+fn batch(
+    inputs: &Inputs,
+    formats: FileTypes,
+    process: impl Fn(&Path, &Path, &Path) -> Result<&'static str>,
+) -> Result<Value> {
+    let input = inputs
         .input
         .canonicalize()
         .context("resolve input mesh or directory")?;
-    fs::create_dir_all(&job.output_dir)?;
-    let output = job.output_dir.canonicalize()?;
+    fs::create_dir_all(&inputs.output_dir)?;
+    let output = inputs.output_dir.canonicalize()?;
     let (root, paths) = if input.is_dir() {
         ensure!(
             input != output,
             "choose an output directory distinct from the input directory"
         );
         let mut paths = Vec::new();
-        files_at(&input, &input, &output, &mut paths)?;
+        files_at(&input, &input, &output, formats, &mut paths)?;
         paths.sort();
         (input, paths)
     } else {
         ensure!(
-            mesh::extension(&input).is_some(),
-            "supported inputs are GLB and STL"
+            formats.supports(&input),
+            "expected a {} mesh",
+            formats.description()
         );
         let root = input
             .parent()
@@ -187,13 +234,17 @@ fn batch(job: Job, make_cut: bool) -> Result<Value> {
         (root, vec![relative])
     };
     if paths.is_empty() {
-        bail!("no GLB or STL meshes found");
+        bail!("no {} meshes found", formats.description());
     }
     let mut results = Vec::with_capacity(paths.len());
     let mut failures = 0;
     for path in &paths {
-        match process(&root, path, &output, &job, make_cut) {
-            Ok(record) => results.push(record),
+        match process(&root, path, &output) {
+            Ok(report) => results.push(json!({
+                "input":path.to_string_lossy(),
+                "ok":true,
+                "result":path.join(report).to_string_lossy()
+            })),
             Err(error) => {
                 failures += 1;
                 eprintln!("{}: {error:#}", path.display());
@@ -208,11 +259,48 @@ fn batch(job: Job, make_cut: bool) -> Result<Value> {
     Ok(json!({"ok":failures==0,"meshes":paths.len(),"failed":failures,"results":results}))
 }
 
+fn run_symmetry(job: Job, make_cut: bool) -> Result<Value> {
+    ensure!(
+        job.tolerance.is_finite() && job.tolerance > 0.0 && job.tolerance <= 0.1,
+        "relative tolerance must be in (0, 0.1]"
+    );
+    batch(&job.inputs, FileTypes::Mesh, |root, relative, output| {
+        process(root, relative, output, &job, make_cut)
+    })
+}
+
+fn run_relief(job: ReliefJob) -> Result<Value> {
+    let settings = job.settings.resolve()?;
+    batch(&job.inputs, FileTypes::Glb, |root, relative, output| {
+        let source = fs::read(root.join(relative)).context("read source GLB")?;
+        let destination = output.join(relative);
+        let staged = stage(&destination)?;
+        let file = "relief.glb";
+        let report = "relief.json";
+        let geometry = relief::write(&source, settings, &staged.path().join(file))?;
+        let detail = json!({
+            "schema_version":1,
+            "source":relative.to_string_lossy(),
+            "source_sha256":format!("{:x}", Sha256::digest(&source)),
+            "file":file,
+            "settings":settings,
+            "geometry":geometry,
+        });
+        fs::write(
+            staged.path().join(report),
+            serde_json::to_vec_pretty(&detail)?,
+        )?;
+        persist(staged, &destination, &[file, report])?;
+        Ok(report)
+    })
+}
+
 fn main() -> ExitCode {
     let command = Cli::parse().command;
     let result = match command {
-        Action::Analyze(job) => batch(job, false),
-        Action::Cut(job) => batch(job, true),
+        Action::Analyze(job) => run_symmetry(job, false),
+        Action::Cut(job) => run_symmetry(job, true),
+        Action::Relief(job) => run_relief(job),
         Action::Doctor { sculta } => {
             let importer = Command::new(sculta)
                 .arg("--version")
@@ -220,7 +308,7 @@ fn main() -> ExitCode {
                 .ok()
                 .filter(|out| out.status.success());
             Ok(
-                json!({"ok":true,"auth_required":false,"binary_stl_import":true,"sculta_import_available":importer.is_some(),
+                json!({"ok":true,"auth_required":false,"binary_stl_import":true,"native_glb_relief":true,"sculta_import_available":importer.is_some(),
                       "sculta_version":importer.map(|out|String::from_utf8_lossy(&out.stdout).trim().to_owned())}),
             )
         }
