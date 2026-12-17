@@ -7,12 +7,15 @@
 > name on the broad face. Give the camera distinct body, reel, and viewfinder
 > colors. Give the house contrasting wall, roof, and door colors. Carry
 > different saturated hues through the plus arms. Mold each object with thick
-> quarter-round edges, smooth fruit-skin sheen, and soft tinted reflections.
+> quarter-round edges, a smooth continuous rollover, fruit-skin sheen, and
+> soft tinted reflections.
 > Seat each raised cap in a matching aperture with its vertical sidewall
 > visible. Show a second view of the camera cap held well below the panel
 > between the exposed vertical walls of that same aperture. Use red lettering
-> on a dark tinted inactive control. Compare a shallow recessed well, a low
-> raised edge, and a fine tinted border for the same passive text.
+> on a dark tinted inactive control. Seat the heading Saved rooms in a shallow
+> recessed well, show Room ready in a quiet tinted status channel with a state
+> marker, and give Room name a deeper editable well with a visible caret and
+> inner focus highlight.
 
 ## Earlier exterior study
 
