@@ -1,18 +1,29 @@
-# Design notes
+# Fruit Icon Language
 
-- **Shape first.** Each distinct control gets a recognizable, different filled-button silhouette, not a glyph in a circular badge. Allow smoothly varied fruit-like asymmetry while keeping functional landmarks clear. The open-folder arrow extends beyond the folder edge; distinguish add-folder from a plain folder as well.
-- **Rounded fruit in depth.** The fruit bulges on both its front and back, while its front silhouette remains recognizable as the control. The user clarified that the back must be curved, not a flat button surface. A little organic fullness is welcome, but the symbol should retain its intended proportions.
-- **Fantasy fruit with structure.** Every icon is an invented alien fruit. The user wants realistic-looking fruit anatomy and textures, with saturated fantasy colors. Use the variety of real fruit anatomy as inspiration and vary skin structures rather than repeating the same pattern everywhere. A small blossom-end mark and a short stem integrated with the shape are welcome in this study. At rest, show the exterior; the clicked state exposes realistic-looking fruit flesh and seed structures. Seed arrangements should vary by fruit, and be part of the original fruit before it is cut.
-- **Relief that belongs.** A plus may have a joined center and low ribs into its arms; refresh ribs follow the arrows; a gear's features radiate toward its teeth. Round junctions and keep the details integrated with the body. For a button fully supported underneath, these are primarily tactile and visual details: actual strength depends on geometry, materials, support, loads, and manufacturing. See [Protolabs on molded-rib geometry](https://www.protolabs.com/en-gb/resources/design-tips/design-essentials-for-injection-moulding/) and [Formlabs on 3D-print orientation and strength](https://formlabs.com/uk/blog/isotropy-in-SLA-3D-printing/).
-- **Clean silhouettes.** Rind details and watermelon stripes should stay inside the edge and flow with curved shapes. Internal detail should not make a control ambiguous.
-- **Color and light.** Use a pure black background and saturated candy colors, spreading distinct exterior hues evenly across the icon set. Contrasting parts and fruit interiors may use complementary, neighboring, or other varied hues, with sufficient lightness contrast; do not rely on one secondary color. Keep highlights restrained and colored rather than washed out. Authored active-state chromatic colors use 100% HSL saturation; unavailable controls are an explicit exception. Generated concept art, interpolation, and antialiasing cannot guarantee saturation for every pixel.
-- **Natural variation.** Some skins can have integrated color blushes, splotches or gradients and a few sparse sun freckles, while others can be uniform. Keep variations inside the clean silhouette and away from important part boundaries; they must not resemble seeds, bruises, or spoilage or diminish contrast.
-- **Interaction studies.** A click immediately reveals a vertical cut: two halves turn outward roughly 70 degrees, showing contrasting interior cross-sections, seed structures and rind, with a changed outline. The original exterior remains visible along the sides of the halves and helps give each action its own distinguishable opened silhouette. Organic differences between the two halves must still come from one fruit; seed structures must correspond across the cut. The cut is a static state, not an animation; its duration and treatment of persistent selection remain open. Hover can show a large complementary-colored glow that spills over nearby text. Controls are icon-only with a descriptive native hover label. Unavailable controls use a nearly colorless fruit and a white X spanning and extending beyond the silhouette; loading is separate.
-- **Readable controls.** Test each finished icon in the actual interface at 12–16 px and 24 px and in its actual states. Meaningful UI graphics generally need at least 3:1 contrast with adjacent colors; normal text generally needs 4.5:1. Check the least-contrasting meaningful boundary across gradients after compositing, not just the endpoints or average. See the W3C's [non-text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) and [text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). A palette check alone cannot establish conformance.
-- **Selective modeling.** Blender can be used for individual geometry and material studies. The user does not want the entire icon set to require 3D rendering; finished artwork can use a 2D workflow.
+## Shape and material
 
-The raster concept sheets illustrate the direction; they are not final, pixel-perfect specifications or production icon files. The current study still needs the violet refresh texture aligned with the arrow's curve and more separation between the netted blue and purple skin treatments. Individual artwork, rendered contrast, and small-size legibility still need to be built and validated.
+- Give each action its own recognizable silhouette. A camera starts recording, a house hosts a room, and a plus adds one. The shaped object is the button. Give camera wings, gear teeth, folder tabs, and other protrusions a functional visual role.
+- Use thick quarter-round edges. The face turns through a smooth 90-degree curve into the sidewall. Give each control the rounded volume and generous edge thickness of a molded toy.
+- Give each control multiple visible hues. Think of a multicolor 3D print where the colors are built into the object. Let the camera body, reels, and viewfinder carry separate colors with broad readable boundaries.
+- Borrow the smoothness, saturated color, and gentle sheen of fruit skin. Compare satin, banana-skin sheen, and gloss under the same lighting and with the same colors. Keep reflections soft, colored, and restrained.
+- Put a short, legible action name on the face for controls that need one. Keep the label within the broadest part of the silhouette. Supply a descriptive accessible name for a shape used on its own.
 
-Reference studies: [subtle gradients and blushes](./studies/subtle-surface-variations.png) (middle option in each row preferred); [unavailable controls](./studies/unavailable-variations.png) (third option preferred); [icon-only hover label](./studies/icon-only-tooltip.png); and [glow spilling over text](./studies/glow-over-text.png).
+## Color and contrast
 
-A [single cut-plus geometry study](./studies/cut-plus/README.md) explores a physically consistent vertical cut and outward rotation. It is not finished icon artwork.
+- Use pure black or a dark colored surface for the backdrop. Give intermediate gray values a visible hue, including surfaces, borders, shadows, and muted labels. A deep plum panel can support saturated controls while keeping the interface dark.
+- Inactive lettering is red and readable on the dark surface. Subdue the control face and its highlights so the red label remains legible. Keep loading feedback distinct from the inactive state.
+- Check text against the surface directly beneath it. Inspect the lowest-contrast parts of gradients and antialiased edges at the actual display scale. Normal text generally needs a contrast ratio of 4.5:1 and meaningful control boundaries generally need 3:1. [WCAG text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) · [WCAG non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+- Favor gentle tinted contact shadows, a broad highlight along the quarter-round edge, and enough color contrast between adjacent parts.
+
+## Pressing a control
+
+- Mount the raised cap in its matching cutout. At rest, show the aligned vertical skirt or sidewall that connects the cap to the panel.
+- While held, move the cap straight down well below the panel. The same opening and vertical socket walls stay fixed and expose the depth. The panel meets the opening directly.
+- Restore the raised cap on release. Verify that the full travel remains visible with touch and keyboard input, and preserve the held state with reduced motion.
+
+## Passive text
+
+- Give stand-alone status text a distinct seat on a continuous background. Compare a shallow recessed well, a low raised edge, and a fine tinted border with the same words and colors.
+- Keep the text seat stationary and low contrast at its edge. Use the text weight and hue to make the wording readable while reserving movement and stronger relief for actions.
+
+The [gallery](./index.html), [rounded plus study](./studies/rounded-plus/README.md), and [archive](./archive) preserve earlier exterior, cut-fruit, and material experiments.
